@@ -165,7 +165,7 @@ export default function CreateListingPage() {
           image_url: primaryCoverName, // 🛠️ Saves relative key reference name string
           image_urls: uploadedImageNames, // 🛠️ Saves array of key filenames
           whatsapp_number: whatsappNumber,
-                    status: 'pending'
+                             status: 'draft'
         })
         .select('id')
         .single();
