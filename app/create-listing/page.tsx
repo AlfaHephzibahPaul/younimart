@@ -150,7 +150,7 @@ export default function CreateListingPage() {
       const primaryCoverName = uploadedImageNames[0] || null;
 
       // Submit listing values to database payload columns
-      const { error: insertError } = await supabase
+            const { data: newListing, error: insertError } = await supabase
         .from('listings')
         .insert({
           seller_id: userId,
@@ -165,13 +165,14 @@ export default function CreateListingPage() {
           image_url: primaryCoverName, // 🛠️ Saves relative key reference name string
           image_urls: uploadedImageNames, // 🛠️ Saves array of key filenames
           whatsapp_number: whatsappNumber,
-          status: 'active'
-        });
+                    status: 'pending'
+        })
+        .select('id')
+        .single();
 
       if (insertError) throw insertError;
 
-      router.push('/');
-      router.refresh();
+      router.push(`/subscription-plans?listing=${newListing.id}`);
 
     } catch (err: any) {
       setError(err.message || 'An unexpected error occurred.');

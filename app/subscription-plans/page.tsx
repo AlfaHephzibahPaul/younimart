@@ -36,7 +36,7 @@ export default async function SubscriptionPlansPage({ searchParams }: PageProps)
   // 2. Fetch the listing
   const { data: listing, error: listingError } = await supabase
     .from("listings")
-    .select("id, title, user_id, status")
+    .select("id, title, seller_id, status")
     .eq("id", listingId)
     .single();
 
@@ -45,7 +45,7 @@ export default async function SubscriptionPlansPage({ searchParams }: PageProps)
   }
 
   // 3. Verify ownership
-  if (listing.user_id !== user.id) {
+  if (listing.seller_id !== user.id) {
     redirect("/");
   }
 

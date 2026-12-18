@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     // 3. Verify listing exists and belongs to the user
     const { data: listing, error: listingError } = await supabase
       .from("listings")
-      .select("id, title, user_id")
+      .select("id, title, seller_id")
       .eq("id", listingId)
       .single();
 
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (listing.user_id !== user.id) {
+    if (listing.seller_id !== user.id) {
       return NextResponse.json(
         { error: "Unauthorized: You do not own this listing" },
         { status: 403 }
@@ -109,6 +109,14 @@ export async function POST(request: Request) {
       );
     }
 
+        const splitCode = process.env.PAYSTACK_SPLIT_CODE;
+    if (!splitCode) {
+      return NextResponse.json(
+        { error: "Payment split is not configured" },
+        { status: 500 }
+      );
+    }
+
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
     const paystackRes = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -119,7 +127,8 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify({
         email: user.email,
-        amount: planPrice * 100, // Paystack works in kobo
+                amount: planPrice * 100, // Paystack works in kobo
+        split_code: splitCode,
         reference: reference,
         callback_url: `${appUrl}/payment-success?reference=${reference}`,
       }),

@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 
@@ -32,9 +32,7 @@ export async function POST(request: Request) {
       return new Response("Missing Paystack signature", { status: 401 });
     }
 
-    const webhookSecret = process.env.PAYSTACK_WEBHOOK_SECRET;
-    if (!webhookSecret) {
-      console.error("PAYSTACK_WEBHOOK_SECRET is missing from environment");
+    
       return new Response("Webhook secret not configured", { status: 500 });
     }
 
@@ -56,7 +54,7 @@ export async function POST(request: Request) {
       const { reference, status: paymentStatus } = event.data;
 
       if (paymentStatus === "success" && reference) {
-        const supabase = await createClient();
+                const supabase = createAdminClient();
 
         // 1. Fetch the subscription
         const { data: sub, error: subError } = await supabase
