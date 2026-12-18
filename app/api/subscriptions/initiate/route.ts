@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 
@@ -82,7 +83,8 @@ export async function POST(request: Request) {
     const reference = `sub_${crypto.randomUUID()}`;
 
     // 5. Create pending subscription record in DB
-    const { error: insertError } = await supabase
+        const admin = createAdminClient();
+    const { error: insertError } = await admin
       .from("subscriptions")
       .insert({
         listing_id: listingId,
