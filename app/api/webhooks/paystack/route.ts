@@ -18,7 +18,7 @@ function calculateExpiry(startsAt: Date, plan: string): Date {
       expiresAt.setDate(expiresAt.getDate() + 30);
       break;
     default:
-      expiresAt.setDate(expiresAt.getDate() + 7); // Default fallback
+      expiresAt.setDate(expiresAt.getDate() + 7);
   }
   return expiresAt;
 }
@@ -32,31 +32,30 @@ export async function POST(request: Request) {
       return new Response("Missing Paystack signature", { status: 401 });
     }
 
-    
-      return new Response("Webhook secret not configured", { status: 500 });
+    const secret = process.env.PAYSTACK_SECRET_KEY;
+    if (!secret) {
+      console.error("PAYSTACK_SECRET_KEY is missing from environment");
+      return new Response("Secret key not configured", { status: 500 });
     }
 
-    // Verify signature
     const hash = crypto
-      .createHmac("sha512", webhookSecret)
+      .createHmac("sha512", secret)
       .update(payload)
       .digest("hex");
 
     if (hash !== signature) {
-      console.warn("Invalid Paystack signature verification failed.");
+      console.warn("Invalid Paystack signature, verification failed.");
       return new Response("Invalid signature", { status: 400 });
     }
 
     const event = JSON.parse(payload);
 
-    // Only process charge.success events
     if (event.event === "charge.success") {
       const { reference, status: paymentStatus } = event.data;
 
       if (paymentStatus === "success" && reference) {
-                const supabase = createAdminClient();
+        const supabase = createAdminClient();
 
-        // 1. Fetch the subscription
         const { data: sub, error: subError } = await supabase
           .from("subscriptions")
           .select("*")
@@ -73,7 +72,6 @@ export async function POST(request: Request) {
           return new Response("Subscription not found", { status: 404 });
         }
 
-        // Idempotency: If already active, return 200 OK immediately
         if (sub.status === "active") {
           return NextResponse.json({ success: true, message: "Already processed" });
         }
@@ -81,7 +79,6 @@ export async function POST(request: Request) {
         const startsAt = new Date();
         const expiresAt = calculateExpiry(startsAt, sub.plan);
 
-        // 2. Update the subscription record to active
         const { error: subUpdateError } = await supabase
           .from("subscriptions")
           .update({
@@ -96,12 +93,9 @@ export async function POST(request: Request) {
           return new Response("Database update error", { status: 500 });
         }
 
-        // 3. Update the listing record to active
         const { error: listingUpdateError } = await supabase
           .from("listings")
-          .update({
-            status: "active",
-          })
+          .update({ status: "active" })
           .eq("id", sub.listing_id);
 
         if (listingUpdateError) {
@@ -109,7 +103,7 @@ export async function POST(request: Request) {
           return new Response("Database update error", { status: 500 });
         }
 
-        console.log(`Successfully activated listing ${sub.listing_id} via subscription reference ${reference}`);
+        console.log(`Activated listing ${sub.listing_id} via reference ${reference}`);
       }
     }
 
