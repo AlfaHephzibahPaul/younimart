@@ -16,6 +16,41 @@ export default function DashboardPage() {
     const [listings, setListings] = useState<any[]>([]);
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [discountingId, setDiscountingId] = useState<string | null>(null);
+    const [discountInput, setDiscountInput] = useState('');
+    const [discountError, setDiscountError] = useState<string | null>(null);
+    const [discountBusy, setDiscountBusy] = useState(false);
+
+    const submitDiscount = async (listingId: string, action: 'set' | 'remove') => {
+        setDiscountError(null);
+        setDiscountBusy(true);
+        try {
+            const res = await fetch('/api/listings/discount', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ listingId, action, newPrice: Number(discountInput) }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                setDiscountError(data.error || 'Could not update price');
+                return;
+            }
+            setListings((prev) =>
+                prev.map((l) =>
+                    l.id === listingId
+                        ? { ...l, price: data.price, original_price: data.original_price }
+                        : l
+                )
+            );
+            setDiscountingId(null);
+            setDiscountInput('');
+            await revalidateListings();
+        } catch {
+            setDiscountError('Network error. Try again.');
+        } finally {
+            setDiscountBusy(false);
+        }
+    };
 
     const handleDeleteListing = async (listingId: string) => {
         if (!confirm('Are you sure you want to delete this listing?')) return;
@@ -338,7 +373,69 @@ export default function DashboardPage() {
                                             <p className="text-slate-500 text-xs line-clamp-2 mt-0.5">{item.description}</p>
                                         </div>
                                         <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                                            <span className="text-sm font-bold text-orange-600">₦{item.price.toLocaleString()}</span>
+                                            <div className="flex flex-col gap-1.5">
+    <div className="flex items-baseline gap-2">
+        <span className="text-sm font-bold text-orange-600">₦{Number(item.price).toLocaleString()}</span>
+        {item.original_price && (
+            <>
+                <span className="text-xs text-slate-400 line-through">₦{Number(item.original_price).toLocaleString()}</span>
+                <span className="text-[10px] font-bold bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded">
+                    {Math.round((1 - Number(item.price) / Number(item.original_price)) * 100)}% OFF
+                </span>
+            </>
+        )}
+    </div>
+    {discountingId === item.id ? (
+        <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-1">
+                <input
+                    type="number"
+                    min="1"
+                    value={discountInput}
+                    onChange={(e) => setDiscountInput(e.target.value)}
+                    placeholder="New price"
+                    className="w-24 text-xs border border-gray-300 rounded-md px-2 py-1 outline-none focus:border-green-700"
+                />
+                <button
+                    type="button"
+                    disabled={discountBusy}
+                    onClick={() => submitDiscount(item.id, 'set')}
+                    className="text-xs font-semibold bg-orange-600 text-white px-2 py-1 rounded-md disabled:opacity-50"
+                >
+                    Save
+                </button>
+                <button
+                    type="button"
+                    onClick={() => { setDiscountingId(null); setDiscountError(null); }}
+                    className="text-xs text-slate-500 px-1"
+                >
+                    Cancel
+                </button>
+            </div>
+            {discountError && <span className="text-[11px] text-red-600">{discountError}</span>}
+        </div>
+    ) : (
+        <div className="flex items-center gap-3">
+            <button
+                type="button"
+                onClick={() => { setDiscountingId(item.id); setDiscountInput(''); setDiscountError(null); }}
+                className="text-xs font-semibold text-green-800 hover:underline"
+            >
+                {item.original_price ? 'Change discount' : 'Set discount'}
+            </button>
+            {item.original_price && (
+                <button
+                    type="button"
+                    disabled={discountBusy}
+                    onClick={() => submitDiscount(item.id, 'remove')}
+                    className="text-xs text-slate-500 hover:underline"
+                >
+                    Remove
+                </button>
+            )}
+        </div>
+    )}
+</div>
                                             <span className="text-[11px] font-semibold text-slate-400">{item.location}</span>
                                         </div>
                                     </div>

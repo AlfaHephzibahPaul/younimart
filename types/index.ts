@@ -33,6 +33,7 @@ export interface Listing {
   title: string;
   description: string;
   price: number;
+  original_price?: number | null;
   category: string;
   condition: ListingCondition;
   image_urls: string[];

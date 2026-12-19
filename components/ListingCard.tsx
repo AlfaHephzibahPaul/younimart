@@ -84,6 +84,16 @@ const imageUrl = listing.image_urls?.[0];
         </h3>
         <p className="text-lg font-bold text-brand-orange" style={{ textAlign: 'left' }}>
           {formatPrice(listing.price)}
+          {listing.original_price ? (
+            <>
+              <span className="ml-2 text-xs font-normal text-gray-400 line-through">
+                {formatPrice(listing.original_price)}
+              </span>
+              <span className="ml-2 rounded bg-brand-green px-1.5 py-0.5 align-middle text-[10px] font-bold text-white">
+                {Math.round((1 - listing.price / listing.original_price) * 100)}% OFF
+              </span>
+            </>
+          ) : null}
         </p>
         <p className="text-xs text-gray-500" style={{ textAlign: 'left' }}>{listing.category}</p>
         <div className="mt-auto flex items-center justify-between pt-2 text-xs text-gray-500">

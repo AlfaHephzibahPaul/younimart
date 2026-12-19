@@ -86,7 +86,17 @@ export default async function ListingDetailPage({ params }: ListingPageProps) {
                     <div className="w-full md:w-5/12 flex flex-col gap-4">
                         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
                             <h1 className="text-2xl font-extrabold text-gray-900">{listing.title}</h1>
-                            <p className="mt-2 text-3xl font-black text-orange-600">{formatPrice(listing.price)}</p>
+                            <div className="mt-2 flex flex-wrap items-center gap-3">
+                                <p className="text-3xl font-black text-orange-600">{formatPrice(listing.price)}</p>
+                                {listing.original_price ? (
+                                    <>
+                                        <p className="text-lg text-gray-400 line-through">{formatPrice(listing.original_price)}</p>
+                                        <span className="rounded-full bg-brand-green px-3 py-1 text-xs font-bold text-white">
+                                            {Math.round((1 - listing.price / listing.original_price) * 100)}% OFF
+                                        </span>
+                                    </>
+                                ) : null}
+                            </div>
                         </div>
 
                         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
