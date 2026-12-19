@@ -47,6 +47,17 @@ export default function CategoryPills({
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={() => handleCategorySelect("Deals")}
+          className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+            activeCategory === "Deals"
+              ? "bg-brand-orange text-white"
+              : "border border-brand-orange bg-white text-brand-orange hover:bg-brand-orange/5"
+          }`}
+        >
+          Deals
+        </button>
       </div>
     </div>
   );

@@ -59,7 +59,9 @@ async function getListings(
       .order("created_at", { ascending: false });
 
     // Normalize category checks to account for variations like Clothing vs Fashion
-    if (category && category !== "All" && category !== "all") {
+    if (category === "Deals") {
+      listingsQuery = listingsQuery.not("original_price", "is", null);
+    } else if (category && category !== "All" && category !== "all") {
       let targetCat = category.trim();
       if (targetCat === "Fashion") {
         listingsQuery = listingsQuery.in("category", ["Fashion", "Clothing"]);
